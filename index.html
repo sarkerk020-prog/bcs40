@@ -120,7 +120,7 @@ async function loadMembers(){
 }
 function shell(){
   A.innerHTML=`<header><h1>৪০তম বিসিএস (সাধারণ শিক্ষা)<br><small style="font-weight:400">${esc(me.name)}</small></h1><button id="out">লগআউট</button></header>
-  <nav><button data-t="dir">সদস্য তালিকা</button><button data-t="el">নির্বাচন</button><button data-t="me">আমার প্রোফাইল</button>${me.role==="admin"?'<button data-t="adm">অ্যাডমিন<span id="bdg" class="bdg"></span></button>':""}</nav><main id="v"></main>`;
+  <nav><button data-t="me">প্রোফাইল</button><button data-t="dir">ব্যাচমেট</button><button data-t="el">নির্বাচন</button>${me.role==="admin"?'<button data-t="adm">অ্যাডমিন<span id="bdg" class="bdg"></span></button>':""}</nav><main id="v"></main>`;
   $("#out").onclick=()=>signOut(auth);
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   render();
@@ -129,6 +129,7 @@ function updBadge(){const b=$("#bdg");if(!b)return;b.textContent=pending.length?
 function render(){
   updBadge();
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  if(tab==="adm"&&me.role!=="admin")tab="dir";
   ({dir:dirView,me:meView,adm:admView,el:elView}[tab])();
 }
 const uniq=k=>[...new Set(members.map(m=>m[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"bn"));
