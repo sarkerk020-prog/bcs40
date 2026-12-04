@@ -30,7 +30,7 @@ button.p.s{background:#e8eef6;color:var(--b)} button.p.d{background:#b3261e}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #e5ebf2;text-align:left}
 textarea{width:100%;height:120px;padding:10px;border:1px solid #cfd8e3;border-radius:8px;font:inherit}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-</style></head><body>
+.bdg{background:#D93025;color:#fff;border-radius:10px;font-size:11px;font-weight:700;min-width:18px;padding:1px 5px;margin-left:5px;display:none;line-height:16px}</style></head><body>
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -120,12 +120,14 @@ async function loadMembers(){
 }
 function shell(){
   A.innerHTML=`<header><h1>৪০তম বিসিএস (সাধারণ শিক্ষা)<br><small style="font-weight:400">${esc(me.name)}</small></h1><button id="out">লগআউট</button></header>
-  <nav><button data-t="dir">সদস্য তালিকা</button><button data-t="el">নির্বাচন</button><button data-t="me">আমার প্রোফাইল</button>${me.role==="admin"?'<button data-t="adm">অ্যাডমিন</button>':""}</nav><main id="v"></main>`;
+  <nav><button data-t="dir">সদস্য তালিকা</button><button data-t="el">নির্বাচন</button><button data-t="me">আমার প্রোফাইল</button>${me.role==="admin"?'<button data-t="adm">অ্যাডমিন<span id="bdg" class="bdg"></span></button>':""}</nav><main id="v"></main>`;
   $("#out").onclick=()=>signOut(auth);
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
   render();
 }
+function updBadge(){const b=$("#bdg");if(!b)return;b.textContent=pending.length?bnd(pending.length):"";b.style.display=pending.length?"inline-block":"none"}
 function render(){
+  updBadge();
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
   ({dir:dirView,me:meView,adm:admView,el:elView}[tab])();
 }
@@ -180,6 +182,7 @@ function parseCSV(t){const rows=[];let r=[],c="",q=false;t=t.replace(/^﻿/,"");
   if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
 const dl=(name,text)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+text],{type:"text/csv"}));a.download=name;a.click()};
 function admView(){
+  updBadge();
   $("#v").innerHTML=`<div class="card" style="border:1px solid #F2B134"><h3>অনুমোদনের অপেক্ষায় (${bnd(pending.length)})</h3>${pending.length?pending.map(m=>`<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee">${m.photo?`<img class="av" src="${m.photo}">`:`<div class="av">${esc((m.name||"?")[0])}</div>`}<div style="flex:1;font-size:14px"><b>${esc(m.name)}</b><br>আইডি: ${esc(m.id)} · ${esc(m.phone)}<br>${esc(m.workplace)} (${esc(m.wdistrict)}) · ${esc(m.dept)} · নিজ জেলা: ${esc(m.district)}</div><div><button class="p" style="margin:0 0 6px;padding:6px 10px" data-ap="${m.uid}">অনুমোদন</button><br><button class="p d" style="margin:0;padding:6px 10px" data-rj="${m.uid}">বাতিল</button></div></div>`).join(""):'<p style="color:var(--m)">কোনো নতুন আবেদন নেই।</p>'}</div>
   <div class="card"><h3>নিবন্ধনের লিংক</h3><p style="font-size:13px;word-break:break-all">${esc(location.origin+location.pathname)}</p></div>
   <div class="card"><h3>একজন সদস্য যোগ করুন</h3><div class="row2">
@@ -189,9 +192,9 @@ function admView(){
   <label>ফোন</label><input id="a7"><button class="p" id="add">যোগ করুন</button><div id="ea"></div></div>
   <div class="card"><h3>একসাথে অনেক সদস্য (CSV)</h3><p style="font-size:13px;color:var(--m)">Excel/Sheets থেকে CSV হিসেবে সংরক্ষণ করুন। প্রথম সারি: <code>id,phone,name,dept,workplace,wdistrict,district,password</code> (id দরকার; phone দিলে সদস্যের ফর্মে আগে থেকে বসে থাকবে; বাকিগুলো ঐচ্ছিক, সদস্য নিজে দেবে)।</p>
   <input type="file" id="csv" accept=".csv"><button class="p" id="imp">আমদানি শুরু</button><div id="ei" class="cnt"></div></div>
-  <div class="card" id="elAdm"><h3>নির্বাচন পরিচালনা</h3><div id="elbody">লোড হচ্ছে…</div></div>
   <div class="card"><h3>সদস্য তালিকা (${bnd(members.length)})</h3><div style="overflow:auto"><table><tr><th>ক্যাডার আইডি</th><th>নাম</th><th>ভূমিকা</th><th></th></tr>
-  ${members.map(m=>`<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${m.role==="admin"?"অ্যাডমিন":"সদস্য"}</td><td>${m.uid===me.uid?"":`<button class="p d" style="margin:0;padding:4px 8px" data-del="${m.uid}">মুছুন</button>`}</td></tr>`).join("")}</table></div></div>`;
+  ${members.map(m=>`<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${m.role==="admin"?"অ্যাডমিন":"সদস্য"}</td><td>${m.uid===me.uid?"":`<button class="p d" style="margin:0;padding:4px 8px" data-del="${m.uid}">মুছুন</button>`}</td></tr>`).join("")}</table></div></div>
+  <div class="card" id="elAdm"><h3>নির্বাচন পরিচালনা</h3><div id="elbody">লোড হচ্ছে…</div></div>`;
   $("#add").onclick=async()=>{const e=$("#ea");e.className="";e.textContent="অপেক্ষা করুন…";
     try{const r=await createMember({id:$("#a1").value,password:$("#a2").value,name:$("#a3").value,dept:$("#a4").value,workplace:$("#a5").value,district:$("#a6").value,phone:$("#a7").value});
       e.className="ok";e.textContent=`তৈরি হয়েছে। ক্যাডার আইডি: ${r.id}  পাসওয়ার্ড: ${r.password}`;await loadMembers()}catch(x){e.className="err";e.textContent="ব্যর্থ: "+(x.code||x.message)}};
