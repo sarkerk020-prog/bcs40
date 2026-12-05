@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1F3A5F">
+<meta name="theme-color" content="#1F3A5F"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>৪০তম বিসিএস (সাধারণ শিক্ষা) – সদস্য তথ্যভাণ্ডার</title>
 <style>
 :root{--b:#1F3A5F;--a:#F2B134;--bg:#F3F6FA;--t:#1c2733;--m:#6b7785}
@@ -65,7 +65,12 @@ onAuthStateChanged(auth,async u=>{
   await loadMembers(); tab=incomplete(me)?'me':'dir'; shell();
 });
 
-const incomplete=m=>!(m.name&&m.dept&&m.workplace&&m.wdistrict&&m.district&&m.phone);
+const LAT=/[A-Za-z]/, BD="০১২৩৪৫৬৭৮৯";
+const hasLat=m=>["name","dept","workplace","wdistrict","district"].some(k=>LAT.test(m[k]||""));
+const incomplete=m=>!(m.name&&m.dept&&m.workplace&&m.wdistrict&&m.district&&m.phone)||hasLat(m);
+function bnOnly(ids,msgId){ids.forEach(id=>{const el=$("#"+id);if(!el)return;el.addEventListener("input",()=>{
+  let v=el.value,n=v.replace(/[A-Za-z]/g,"").replace(/[0-9]/g,d=>BD[d]);
+  if(n!==v){const hadLat=LAT.test(v);el.value=n;if(hadLat){const e=$("#"+msgId);if(e){e.className="err";e.textContent="শুধু বাংলায় লিখুন। ইংরেজি অক্ষর গ্রহণযোগ্য নয়।"}}}})})}
 function loginView(msg=""){
   msg=msg||flash;flash="";
   A.innerHTML=`<div class="login card"><h2>৪০তম বিসিএস<br><small>সাধারণ শিক্ষা ক্যাডার</small></h2>
@@ -85,6 +90,7 @@ function registerView(msg=""){
   <label>ছবি</label><div style="display:flex;gap:12px;align-items:center"><div id="rpv" class="av">?</div><input type="file" id="rph" accept="image/*"></div>
   <button class="p" style="width:100%" id="rsub">জমা দিন</button><div class="err" id="e">${esc(msg)}</div>
   <p style="text-align:center"><a href="#" id="back">← লগইনে ফিরুন</a></p></div>`;
+  bnOnly(["r4","r5","r6","r7","r8"],"e");
   let photo="";
   $("#rph").onchange=async ev=>{if(ev.target.files[0]){photo=await resize(ev.target.files[0]);$("#rpv").outerHTML=`<img id="rpv" class="av" src="${photo}">`}};
   $("#back").onclick=ev=>{ev.preventDefault();loginView()};
@@ -92,6 +98,7 @@ function registerView(msg=""){
     const id=$("#r1").value.trim().toLowerCase().replace(/\s+/g,""),pw=$("#r2").value,e=$("#e");e.className="err";
     const d={id,name:$("#r4").value.trim(),workplace:$("#r5").value.trim(),wdistrict:$("#r6").value.trim(),dept:$("#r7").value.trim(),district:$("#r8").value.trim(),phone:$("#r9").value.trim()};
     if(!id||!d.name||!d.workplace||!d.wdistrict||!d.dept||!d.district||!d.phone){e.textContent="* চিহ্নিত সব ঘর পূরণ করুন।";return}
+    if(hasLat(d)){e.textContent="নাম, কর্মস্থল, জেলা ও বিভাগ শুধু বাংলায় লিখুন।";return}
     if(!/^[a-z0-9._-]+$/.test(id)){e.textContent="ক্যাডার আইডিতে শুধু ইংরেজি অক্ষর/সংখ্যা ব্যবহার করুন।";return}
     if(pw.length<6||pw!==$("#r3").value){e.textContent="পাসওয়ার্ড কমপক্ষে ৬ অক্ষর ও দুই ঘরে এক হতে হবে।";return}
     $("#rsub").disabled=true;e.textContent="অপেক্ষা করুন…";registering=true;
@@ -128,6 +135,7 @@ function shell(){
 function updBadge(){const b=$("#bdg");if(!b)return;b.textContent=pending.length?bnd(pending.length):"";b.style.display=pending.length?"inline-block":"none"}
 function render(){
   updBadge();
+  if(incomplete(me)&&tab!=="me")tab="me";
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
   if(tab==="adm"&&me.role!=="admin")tab="dir";
   ({dir:dirView,me:meView,adm:admView,el:elView}[tab])();
@@ -151,7 +159,7 @@ function resize(file,max=240){return new Promise((res,rej)=>{const r=new FileRea
   const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;
   c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.75))};i.onerror=rej;i.src=r.result};r.readAsDataURL(file)})}
 function meView(){
-  $("#v").innerHTML=`${incomplete(me)?'<div class="card" style="background:#FFF6DD;border:1px solid #F2B134">স্বাগতম! অনুগ্রহ করে নিচের তথ্য ও ছবি দিয়ে আপনার প্রোফাইল সম্পূর্ণ করুন। সংরক্ষণ করলে সদস্য তালিকা খুলবে।</div>':''}<div class="card"><h3>আমার তথ্য</h3>
+  $("#v").innerHTML=`${incomplete(me)?`<div class="card" style="background:#FFF6DD;border:1px solid #F2B134">${hasLat(me)?"আপনার তথ্যে ইংরেজি লেখা আছে। অনুগ্রহ করে নাম, কর্মস্থল, জেলা ও বিভাগ <b>বাংলায়</b> লিখে সংরক্ষণ করুন। সংরক্ষণ করলে ব্যাচমেট তালিকা খুলবে।":"স্বাগতম! অনুগ্রহ করে নিচের তথ্য ও ছবি দিয়ে আপনার প্রোফাইল সম্পূর্ণ করুন। সংরক্ষণ করলে ব্যাচমেট তালিকা খুলবে।"}</div>`:''}<div class="card"><h3>আমার তথ্য</h3>
   <div style="display:flex;gap:12px;align-items:center">${me.photo?`<img id="pv" class="av" src="${me.photo}">`:`<div id="pv" class="av">${esc(me.name[0])}</div>`}<input type="file" id="ph" accept="image/*"></div>
   <label>নাম *</label><input id="n" value="${esc(me.name)}"><label>বর্তমান কর্মস্থল (প্রতিষ্ঠানের নাম)</label><input id="w" value="${esc(me.workplace)}">
   <label>কর্মস্থলের জেলা</label><input id="wz" value="${esc(me.wdistrict)}">
@@ -159,10 +167,12 @@ function meView(){
   <label>ফোন</label><input id="p" type="tel" value="${esc(me.phone)}">
   <button class="p" id="sv">সংরক্ষণ</button><div id="e"></div></div>
   <div class="card"><h3>পাসওয়ার্ড বদলান</h3><input id="np" type="password" placeholder="নতুন পাসওয়ার্ড (≥৬ অক্ষর)"><button class="p s" id="cp">পরিবর্তন</button><div id="e2"></div></div>`;
+  bnOnly(["n","w","wz","d","z"],"e");
   let photo=me.photo||"";
   $("#ph").onchange=async e=>{if(e.target.files[0]){photo=await resize(e.target.files[0]);$("#pv").outerHTML=`<img id="pv" class="av" src="${photo}">`}};
   $("#sv").onclick=async()=>{const was=incomplete(me);const u={name:$("#n").value.trim(),dept:$("#d").value.trim(),workplace:$("#w").value.trim(),wdistrict:$("#wz").value.trim(),district:$("#z").value.trim(),phone:$("#p").value.trim(),photo};
-    try{await updateDoc(doc(db,"members",me.uid),u);Object.assign(me,u);await loadMembers();if(incomplete(me)){$("#e").className="err";$("#e").textContent="নাম, কর্মস্থল, কর্মস্থলের জেলা, বিভাগ, নিজ জেলা ও ফোন সবগুলো পূরণ করুন।";return}if(was){tab='dir';return render()}$("#e").className="ok";$("#e").textContent="সংরক্ষিত হয়েছে।"}catch(e){$("#e").className="err";$("#e").textContent="সংরক্ষণ হয়নি: "+e.code}};
+    if(hasLat(u)){$("#e").className="err";$("#e").textContent="নাম, কর্মস্থল, জেলা ও বিভাগ শুধু বাংলায় লিখুন।";return}
+    try{await updateDoc(doc(db,"members",me.uid),u);Object.assign(me,u);await loadMembers();if(incomplete(me)){$("#e").className="err";$("#e").textContent="নাম, কর্মস্থল, কর্মস্থলের জেলা, বিভাগ, নিজ জেলা ও ফোন সবগুলো (বাংলায়) পূরণ করুন।";return}if(was){tab='dir';return render()}$("#e").className="ok";$("#e").textContent="সংরক্ষিত হয়েছে।"}catch(e){$("#e").className="err";$("#e").textContent="সংরক্ষণ হয়নি: "+e.code}};
   $("#cp").onclick=async()=>{try{await updatePassword(auth.currentUser,$("#np").value);$("#e2").className="ok";$("#e2").textContent="পাসওয়ার্ড বদলেছে।"}catch(e){$("#e2").className="err";$("#e2").textContent="সমস্যা: "+e.code+" (লগআউট করে আবার লগইন করে চেষ্টা করুন)"}};
 }
 /* ---- অ্যাডমিন ---- */
